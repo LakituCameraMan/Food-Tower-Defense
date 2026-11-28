@@ -30,4 +30,4 @@ PlayerSettings:
     iPhone: 1
   iPhoneBundleVersion: 1.0
   iOSTargetOSVersionString: 13.0
-  activeInputHandler: 0
+  activeInputHandler: 1

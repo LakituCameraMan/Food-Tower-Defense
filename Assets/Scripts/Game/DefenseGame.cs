@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace FoodTowerDefense
@@ -38,19 +39,49 @@ namespace FoodTowerDefense
         private void Update()
         {
             FrameBoard();
+            var touch = Touchscreen.current?.primaryTouch;
+            if (touch != null && touch.press.wasPressedThisFrame)
+            {
+                HandlePress(touch.position.ReadValue());
+                return;
+            }
+
+            Mouse mouse = Mouse.current;
+            if ((touch == null || !touch.press.isPressed) && mouse != null && mouse.leftButton.wasPressedThisFrame)
+                HandlePress(mouse.position.ReadValue());
+        }
+
+        private void HandlePress(Vector2 screenPoint)
+        {
+            Rect safe = Screen.safeArea;
+            if (!safe.Contains(screenPoint))
+                return;
+
+            var hud = new HudLayout(safe, towerPrefabs.Length);
+            Vector2 hudPoint = new Vector2(screenPoint.x - safe.xMin, safe.yMax - screenPoint.y) / hud.Scale;
+            if (hud.WaveButton.Contains(hudPoint))
+            {
+                if (Lost || Won)
+                    SceneManager.LoadScene(gameObject.scene.buildIndex);
+                else if (!waves.InProgress)
+                    waves.BeginNextWave(ResolveEnemy);
+                return;
+            }
+
             if (Lost || Won)
                 return;
 
-            if (Input.touchCount == 1)
+            for (int i = 0; i < towerPrefabs.Length; i++)
             {
-                Touch touch = Input.GetTouch(0);
-                if (touch.phase == TouchPhase.Began)
-                    TryBuild(touch.position);
+                if (hud.TowerButton(i).Contains(hudPoint))
+                {
+                    selection = i;
+                    message = $"Tap a green tile to build {towerPrefabs[i].Stats.DisplayName}.";
+                    return;
+                }
             }
-            else if (Input.touchCount == 0 && Input.GetMouseButtonDown(0))
-            {
-                TryBuild(Input.mousePosition);
-            }
+
+            TryBuild(screenPoint);
         }
 
         private void FrameBoard()
@@ -111,60 +142,72 @@ namespace FoodTowerDefense
 
         private void OnGUI()
         {
+            if (Event.current.type != EventType.Repaint)
+                return;
+
             Rect safe = Screen.safeArea;
             if (safe.width <= 0 || safe.height <= 0)
                 return;
 
-            // IMGUI uses a top-left origin, while safeArea uses a bottom-left origin.
-            float scale = Mathf.Min(safe.width / 360f, safe.height / 580f);
+            // Input System positions have a bottom-left origin. IMGUI draws from the top left.
+            var hud = new HudLayout(safe, towerPrefabs.Length);
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(new Vector3(safe.x, Screen.height - safe.yMax, 0f),
-                Quaternion.identity, new Vector3(scale, scale, 1f));
-            DrawHud(safe.width / scale, safe.height / scale);
+                Quaternion.identity, new Vector3(hud.Scale, hud.Scale, 1f));
+            DrawHud(hud);
             GUI.matrix = previousMatrix;
         }
 
-        private void DrawHud(float width, float height)
+        private void DrawHud(HudLayout hud)
         {
-            GUI.Box(new Rect(8, 6, width - 16, 84), "FOOD TOWER DEFENSE");
+            GUI.Box(new Rect(8, 6, hud.Width - 16, 84), "FOOD TOWER DEFENSE");
             var statusStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(8, 34, width - 16, 22),
+            GUI.Label(new Rect(8, 34, hud.Width - 16, 22),
                 $"Coins {currency}     Base {baseHealth}     Wave {waves.Wave}/{waves.TotalWaves}", statusStyle);
-            GUI.Label(new Rect(8, 59, width - 16, 22), message, statusStyle);
+            GUI.Label(new Rect(8, 59, hud.Width - 16, 22), message, statusStyle);
+            GUI.Box(hud.Footer, GUIContent.none);
 
-            float footerY = height - 118;
-            GUI.Box(new Rect(8, footerY, width - 16, 112), GUIContent.none);
-            float buttonWidth = (width - 40) / towerPrefabs.Length;
-            GUI.enabled = !Lost && !Won;
+            Color previousColor = GUI.color;
             for (int i = 0; i < towerPrefabs.Length; i++)
             {
                 TowerStats stats = towerPrefabs[i].Stats;
-                Color previousColor = GUI.backgroundColor;
-                if (selection == i)
-                    GUI.backgroundColor = new Color(1f, 0.85f, 0.5f);
-                if (GUI.Button(new Rect(14 + i * (buttonWidth + 6), footerY + 9, buttonWidth, 44),
-                    $"{stats.DisplayName}\n{stats.Cost} coins"))
-                {
-                    selection = i;
-                    message = $"Tap a green tile to build {stats.DisplayName}.";
-                }
-                GUI.backgroundColor = previousColor;
+                GUI.color = Lost || Won ? Color.gray : selection == i ? new Color(1f, 0.85f, 0.5f) : previousColor;
+                GUI.Label(hud.TowerButton(i), $"{stats.DisplayName}\n{stats.Cost} coins", GUI.skin.button);
             }
 
-            GUI.enabled = true;
-            var waveButton = new Rect(14, footerY + 60, width - 28, 42);
-            if (Lost || Won)
-            {
-                if (GUI.Button(waveButton, Lost ? "Base lost  |  Play again" : "Five waves cleared  |  Play again"))
-                    SceneManager.LoadScene(gameObject.scene.buildIndex);
-            }
+            string waveLabel;
+            if (Lost)
+                waveLabel = "Base lost  |  Play again";
+            else if (Won)
+                waveLabel = "Five waves cleared  |  Play again";
             else
+                waveLabel = waves.InProgress ? "Wave in progress" : $"Start wave {waves.Wave + 1}";
+
+            GUI.color = waves.InProgress ? Color.gray : previousColor;
+            GUI.Label(hud.WaveButton, waveLabel, GUI.skin.button);
+            GUI.color = previousColor;
+        }
+
+        private readonly struct HudLayout
+        {
+            private readonly float footerY;
+            private readonly float towerButtonWidth;
+
+            public float Scale { get; }
+            public float Width { get; }
+            public Rect Footer => new Rect(8, footerY, Width - 16, 112);
+            public Rect WaveButton => new Rect(14, footerY + 60, Width - 28, 42);
+
+            public HudLayout(Rect safe, int towerCount)
             {
-                GUI.enabled = !waves.InProgress;
-                if (GUI.Button(waveButton, waves.InProgress ? "Wave in progress" : $"Start wave {waves.Wave + 1}"))
-                    waves.BeginNextWave(ResolveEnemy);
-                GUI.enabled = true;
+                Scale = Mathf.Min(safe.width / 360f, safe.height / 580f);
+                Width = safe.width / Scale;
+                footerY = safe.height / Scale - 118;
+                towerButtonWidth = (Width - 40) / towerCount;
             }
+
+            public Rect TowerButton(int index) =>
+                new Rect(14 + index * (towerButtonWidth + 6), footerY + 9, towerButtonWidth, 44);
         }
     }
 }

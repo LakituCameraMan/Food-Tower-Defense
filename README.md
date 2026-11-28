@@ -4,7 +4,7 @@ A Unity 2D tower defense game for portrait Android and iOS. Enemies cross a 10-c
 
 ## Open and play
 
-1. In Unity Hub, install Unity **6000.0.62f1** and add this repository root as an existing project. Let Unity import the project.
+1. In Unity Hub, install Unity **6000.0.62f1** and add this repository root as an existing project. Let Unity import the project and resolve Input System 1.14.2. If Unity prompts for an Editor restart after changing the input backend, restart before entering Play mode.
 2. Open `Assets/Scenes/Defense.unity` from the Project window. Set the Game view to **9:16 Portrait** and enter Play mode. The board is generated when Play mode starts.
 3. Select a tower and click or tap a green tile. Pizza is selected initially. Press **Start wave 1** when ready. Towers fire automatically at the nearest enemy in range.
 4. Defeated enemies earn coins. Enemies that leave either lane damage the base. Start each subsequent wave after the previous one clears. **Play again** resets the board after victory or defeat.
