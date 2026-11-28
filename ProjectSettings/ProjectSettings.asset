@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 27
+  productGUID: 53aa940d956b44c0a70a62befb15abd89
+  companyName: LakituCameraMan
+  productName: Food Tower Defense
+  bundleVersion: 0.1.0
+  defaultScreenOrientation: 0
+  allowedAutorotateToPortrait: 1
+  allowedAutorotateToPortraitUpsideDown: 0
+  allowedAutorotateToLandscapeRight: 0
+  allowedAutorotateToLandscapeLeft: 0
+  defaultScreenWidth: 540
+  defaultScreenHeight: 960
+  defaultIsNativeResolution: 0
+  m_ActiveColorSpace: 0
+  applicationIdentifier:
+    Android: com.lakitucameraman.foodtowerdefense
+    iPhone: com.lakitucameraman.foodtowerdefense
+  overrideDefaultApplicationIdentifier: 1
+  AndroidBundleVersionCode: 1
+  AndroidMinSdkVersion: 23
+  AndroidTargetSdkVersion: 0
+  AndroidTargetArchitectures: 3
+  scriptingBackend:
+    Android: 1
+    iPhone: 1
+  iPhoneBundleVersion: 1.0
+  iOSTargetOSVersionString: 13.0
+  activeInputHandler: 0
